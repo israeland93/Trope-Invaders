@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Invaders</title>
+
+<style>
+    body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+
+    canvas {
+        border: 2px solid #00ff00;
+        background: #000;
+    }
+
+    #score {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        font-size: 24px;
+    }
+</style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="800" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let score = 0;
+const scoreDisplay = document.getElementById("score");
+
+// Player
+const player = {
+    width: 50,
+    height: 20,
+    x: canvas.width / 2 - 25,
+    y: canvas.height - 50,
+    speed: 6
+};
+
+// Controls
+const keys = {
+    left: false,
+    right: false,
+    space: false
+};
+
+// Bullets
+const bullets = [];
+
+// Enemies
+const enemies = [];
+const rows = 4;
+const cols = 8;
+const enemySize = 40;
+
+let enemyDirection = 1;
+let enemySpeed = 1;
+
+for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+        enemies.push({
+            x: 80 + col * 80,
+            y: 60 + row * 60,
+            width: enemySize,
+            height: enemySize,
+            alive: true
+        });
+    }
+}
+
+// Input
+document.addEventListener("keydown", e => {
+    if (e.code === "ArrowLeft") keys.left = true;
+    if (e.code === "ArrowRight") keys.right = true;
+    if (e.code === "Space") {
+        if (!keys.space) {
+            bullets.push({
+                x: player.x + player.width / 2 - 2,
+                y: player.y,
+                width: 4,
+                height: 12,
+                speed: 8
+            });
+        }
+        keys.space = true;
+    }
+});
+
+document.addEventListener("keyup", e => {
+    if (e.code === "ArrowLeft") keys.left = false;
+    if (e.code === "ArrowRight") keys.right = false;
+    if (e.code === "Space") keys.space = false;
+});
+
+// Draw Player
+function drawPlayer() {
+    ctx.fillStyle = "#00ff00";
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+}
+
+// Draw Bullets
+function drawBullets() {
+    ctx.fillStyle = "#ffff00";
+
+    bullets.forEach((bullet, index) => {
+        bullet.y -= bullet.speed;
+
+        if (bullet.y < 0) {
+            bullets.splice(index, 1);
+            return;
+        }
+
+        ctx.fillRect(
+            bullet.x,
+            bullet.y,
+            bullet.width,
+            bullet.height
+        );
+    });
+}
+
+// Draw Enemies
+function drawEnemies() {
+    let moveDown = false;
+
+    enemies.forEach(enemy => {
+        if (!enemy.alive) return;
+
+        enemy.x += enemySpeed * enemyDirection;
+
+        if (
+            enemy.x + enemy.width > canvas.width ||
+            enemy.x < 0
+        ) {
+            moveDown = true;
+        }
+    });
+
+    if (moveDown) {
+        enemyDirection *= -1;
+
+        enemies.forEach(enemy => {
+            enemy.y += 20;
+        });
+    }
+
+    enemies.forEach(enemy => {
+        if (!enemy.alive) return;
+
+        ctx.fillStyle = "#ff3333";
+        ctx.fillRect(
+            enemy.x,
+            enemy.y,
+            enemy.width,
+            enemy.height
+        );
+    });
+}
+
+// Collision Detection
+function checkCollisions() {
+    bullets.forEach((bullet, bulletIndex) => {
+        enemies.forEach(enemy => {
+            if (!enemy.alive) return;
+
+            if (
+                bullet.x < enemy.x + enemy.width &&
+                bullet.x + bullet.width > enemy.x &&
+                bullet.y < enemy.y + enemy.height &&
+                bullet.y + bullet.height > enemy.y
+            ) {
+                enemy.alive = false;
+                bullets.splice(bulletIndex, 1);
+
+                score += 10;
+                scoreDisplay.textContent = `Score: ${score}`;
+            }
+        });
+    });
+}
+
+// Check Win/Lose
+function checkGameState() {
+    const aliveEnemies = enemies.filter(e => e.alive);
+
+    if (aliveEnemies.length === 0) {
+        alert("You Win!");
+        location.reload();
+    }
+
+    for (const enemy of aliveEnemies) {
+        if (enemy.y + enemy.height >= player.y) {
+            alert("Game Over!");
+            location.reload();
+        }
+    }
+}
+
+// Update
+function update() {
+    if (keys.left && player.x > 0) {
+        player.x -= player.speed;
+    }
+
+    if (
+        keys.right &&
+        player.x + player.width < canvas.width
+    ) {
+        player.x += player.speed;
+    }
+}
+
+// Render Loop
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    update();
+    drawPlayer();
+    drawBullets();
+    drawEnemies();
+    checkCollisions();
+    checkGameState();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
